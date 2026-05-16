@@ -1,0 +1,7 @@
+{
+  "pairs": [
+    {"id": 1, "name": "lev", "pair": "lvíče"},
+    {"id": 2, "name": "slon", "pair": "slůně"},
+    {"id": 3, "name": "kráva", "pair": "tele"}
+  ]
+}
