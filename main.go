@@ -5,6 +5,7 @@ import (
   "log"	
 	"os"
 	"encoding/json"
+  "math/rand"
 )
  
 type Pair struct {
@@ -17,15 +18,135 @@ type Cards struct {
 	Pairs []Pair `json:"pairs"`
 }
 
+
+type Card struct {
+	Row int 
+	Col int
+	Content string
+	PairID int
+	Flipped bool
+}
+
+
 func main(){
     cards, err := loadCards()
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Println(cards)
+    
+    
+		fmt.Println("Kolik sloupců chceš?")
+		var cols int
+		fmt.Scan(&cols)
+    
+    totalCards := len(cards.Pairs) * 2 
+		row := totalCards / cols
 
-
+		for r := 0; r < row; r++{
+			for c := 0;c < cols; c++{
+				fmt.Printf("[%d,%d] ", r+1, c+1)
+			}
+			fmt.Println()
+		}
+ 
+// Nahoře se pouze nachází vizuální rozdělení pro lidi ale aby reálně počítač viděl že vůbec existuje grid s kartami 
+// musíme to přeložit i pro něj tímto kódem... 
+ grid := make([][]Card,  row) // zde vytvoříte slice o délce row (řádku)
+ for r := range grid { 
+	 grid[r] = make([]Card, cols) // tady pro každý řádek vytvoříš sloupec o délce cols 
+	 for c := range grid[r] {
+		 grid[r][c] = Card{Row: r + 1, Col: c + 1, Flipped: false} // zde už nastavuješ čísla a hodnoty jako ve vizuálním 
+		 // provedení..
+	 }
  }
+
+ var allCards []Card
+ for _, pair := range cards.Pairs {
+	 allCards = append(allCards, Card{Content: pair.Name,PairID: pair.ID})
+	 allCards = append(allCards, Card{Content: pair.Pair,PairID: pair.ID})
+ }
+
+ // teď přichází už ta pravá sranda a to je míchání karet.. SPECIAL USE CASE FACT: len(allCards) řekne rand.Shuffle kolik karet má zamíchat. Bez toho by nevěděl kde slice končí.
+ rand.Shuffle(len(allCards), func(i, j int){
+	 allCards[i],allCards[j] = allCards[j], allCards[i] //Documents and Settings
+	  })
+    
+		i := 0
+		for r := range grid {
+			for c := range grid[r]{
+				grid[r][c].Content = allCards[i].Content
+				i++ 
+			}
+		}
+
+/*
+Pokud budete chtít kód dejme tomu dál kontributovat tato funkce vám zajistí Výpis a potvrzení funkčnosti roztřídění karet tato funkce je zakomentovaná jelikož vyzobrazuje přesné pozice karet které hráč logicky nesmí vidět. 
+for r := range grid {
+    for c := range grid[r] {
+        fmt.Printf("[%s] ", grid[r][c].Content)
+    }
+    fmt.Println()
+} */ 
+
+// Dostáváme se do finále a to je herní smyčka karet
+playerScore := 0
+pcScore := 0
+playerTurn := true
+
+_ = playerScore
+_ = pcScore
+
+for {
+	if playerTurn {
+	 fmt.Println("Tvůj tah!")
+	 fmt.Println("Zadej řádek")
+	 var r1 int
+	 fmt.Scan(&r1)
+	 fmt.Println("Zadej sloupec")
+	 var c1 int 
+	 fmt.Scan(&c1)
+	 card1 := grid[r1-1][c1-1] // kartu musíme odečíst -1 jedna jelikož pro robota je to v indexu začínáme 0 pro člověka je to 1 protože to tak vidí vizuálně je to jako výtah.. 
+	 
+	 fmt.Printf("Karta na  [%d,%d]: %s\n", r1,c1, card1.Content)
+	 // teď přidáme druhý tah karty
+	 fmt.Println("Vyber druhou kartu!")
+	 fmt.Println("Zadej řádek:")
+	 var r2 int
+	 fmt.Scan(&r2)
+	 fmt.Println("Zadej sloupec:")
+	 var c2 int
+	 fmt.Scan(&c2)
+	 card2 := grid[r2-1][c2-1]
+	 fmt.Printf("Karta na [%d,%d]: %s\n",r2,c2, card2.Content)
+	if  r1 == r2 && c1 == c2 {   
+ fmt.Println("Nemůžeš zadat stejnou dvojčku dvakrát za sebou")
+ continue 
+	}   
+	 if card1.PairID == card2.PairID {
+		 fmt.Println("Gratulace našel jsi stejnou dvojčku!")
+		 playerScore++
+	 } else {
+		 fmt.Println("Bohužel karty se neshodují. Máš paměť jak Ostravský obrubník..")
+	 }
+	} else {   
+	fmt.Println("Tah PC")
+  r1 := rand.Intn(row)
+	c1 := rand.Intn(cols)
+	fmt.Printf("PC si vybral kartu na [%d,%d]\n  ",r1+1,c1+1)
+
+}
+  playerTurn = !playerTurn // Pretáčí hodnotu hráče example: když není tah hráče hraje pc true -> false -> true -> false prostě smyčka vole co víc chceš... 
+
+}
+
+	}
+
+ 
+
+
+
+
+
 func loadCards()(Cards, error){
 	file ,err := os.Open("json-example/setanimals.json")
 
