@@ -27,6 +27,43 @@ type Card struct {
 	Flipped bool
 }
 
+func addtoMemory(memory []Card, card Card ) []Card{
+memory = append(memory, card )
+if len(memory) > 5 {
+	memory = memory[1:]
+}
+return memory
+}
+
+func checkPair(card1 Card, card2 Card,PlayerTurn bool, pcScore int, playerScore int )(int, int ){
+
+if card1.PairID == card2.PairID{
+	if PlayerTurn {
+	fmt.Println("Gratulace našel jsi pár!")
+  playerScore++
+	} else {
+		fmt.Println("Počítač našel pár!")
+		pcScore++
+	}
+} else {
+	fmt.Println("Bohužel, Karty se neshodují.")
+}
+return pcScore,playerScore
+}
+
+
+
+
+func allFlipped(grid [][]Card) bool {
+	for r := range grid {
+		for c :=  range grid[r] {
+			if !grid[r][c].Flipped {
+				return false
+			}
+		}
+	}
+	return true
+}
 
 func main(){
     cards, err := loadCards()
@@ -75,6 +112,7 @@ func main(){
 		for r := range grid {
 			for c := range grid[r]{
 				grid[r][c].Content = allCards[i].Content
+				grid[r][c].PairID = allCards[i].PairID
 				i++ 
 			}
 		}
@@ -93,8 +131,8 @@ playerScore := 0
 pcScore := 0
 playerTurn := true
 
-_ = playerScore
-_ = pcScore
+pcMemory := []Card{}
+
 
 for {
 	if playerTurn {
@@ -108,6 +146,7 @@ for {
 	 card1 := grid[r1-1][c1-1] // kartu musíme odečíst -1 jedna jelikož pro robota je to v indexu začínáme 0 pro člověka je to 1 protože to tak vidí vizuálně je to jako výtah.. 
 	 
 	 fmt.Printf("Karta na  [%d,%d]: %s\n", r1,c1, card1.Content)
+	 pcMemory = addtoMemory(pcMemory, card1)
 	 // teď přidáme druhý tah karty
 	 fmt.Println("Vyber druhou kartu!")
 	 fmt.Println("Zadej řádek:")
@@ -118,25 +157,43 @@ for {
 	 fmt.Scan(&c2)
 	 card2 := grid[r2-1][c2-1]
 	 fmt.Printf("Karta na [%d,%d]: %s\n",r2,c2, card2.Content)
+	 pcMemory = addtoMemory(pcMemory, card2)
 	if  r1 == r2 && c1 == c2 {   
  fmt.Println("Nemůžeš zadat stejnou dvojčku dvakrát za sebou")
  continue 
-	}   
-	 if card1.PairID == card2.PairID {
-		 fmt.Println("Gratulace našel jsi stejnou dvojčku!")
-		 playerScore++
-	 } else {
-		 fmt.Println("Bohužel karty se neshodují. Máš paměť jak Ostravský obrubník..")
-	 }
-	} else {   
+	} 
+	pcScore, playerScore = checkPair(card1, card2, playerTurn, playerScore, pcScore)
+	if card1.PairID == card2.PairID {
+    grid[r1-1][c1-1].Flipped = true
+    grid[r2-1][c2-1].Flipped = true
+}
+	}	else {   
 	fmt.Println("Tah PC")
   r1 := rand.Intn(row)
 	c1 := rand.Intn(cols)
-	fmt.Printf("PC si vybral kartu na [%d,%d]\n  ",r1+1,c1+1)
-
+	card1 := grid[r1][c1]
+	fmt.Printf("PC si vybral kartu na [%d,%d] a našel %s \n  ",r1+1,c1+1, card1.Content)
+	pcMemory =  addtoMemory(pcMemory, card1)
+	fmt.Println("Počíta vybírá druhou kartu")
+	r2 := rand.Intn(row)
+	c2 := rand.Intn(cols)
+	card2 := grid[r2][c2]
+	fmt.Printf("Pc si vybral kartu na pozici [%d,%d] a našel %s \n", r2+1,c2+1, card2.Content)
+	  	if  r1 == r2 && c1 == c2 {   
+ fmt.Println("Nemůžeš zadat stejnou dvojčku dvakrát za sebou")
+ continue 
+   }
+	pcScore,playerScore  = checkPair(card1, card2, playerTurn, playerScore, pcScore)
+  if card1.PairID == card2.PairID {
+    grid[r1][c1].Flipped = true
+    grid[r2][c2].Flipped = true
 }
+} 
   playerTurn = !playerTurn // Pretáčí hodnotu hráče example: když není tah hráče hraje pc true -> false -> true -> false prostě smyčka vole co víc chceš... 
-
+if allFlipped(grid){
+	fmt.Printf("Konec hry! Tvoje skóré: %d \n Pc skóré: %d \n ", playerScore, pcScore)
+	break 
+}
 }
 
 	}
